@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222"><meta name="generator" content="Hexo 7.3.0">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/logo.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="mask-icon" href="/logo.png" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha256-dABdfBfUoC8vJUBOwGVdm8L9qlMWaHTIfXt+7GnZCIo=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"leadscloud.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":false,"version":"8.22.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"copycode":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"algolia":{"appID":"F1YESSIUKA","apiKey":"fba180e0d225a86fe382bf021a9f0ae3","indexName":"blog","hits":{"per_page":10}}}</script><script src="/js/config.js"></script>
+
+    <meta name="description" content="Mac 和 iPhone 都加入了自己部署的 Headscale，想用手机上的 Rex 连接 Mac 上的 Rex Server。打开 Rex 内置 Tailscale 后，却遇到了下面的错误。 12tailscale: disabled  error: The control server at https:&#x2F;&#x2F;headscale.example.com doesn&#x27;t issue H">
+<meta property="og:type" content="article">
+<meta property="og:title" content="用 Headscale 和 DNSPod 连接 Rex 手机端：内置 Tailscale 与 HTTPS 配置实战">
+<meta property="og:url" content="https://leadscloud.github.io/20261208/rex-headscale-dnspod-https-remote-access/index.html">
+<meta property="og:site_name" content="leadscloud">
+<meta property="og:description" content="Mac 和 iPhone 都加入了自己部署的 Headscale，想用手机上的 Rex 连接 Mac 上的 Rex Server。打开 Rex 内置 Tailscale 后，却遇到了下面的错误。 12tailscale: disabled  error: The control server at https:&#x2F;&#x2F;headscale.example.com doesn&#x27;t issue H">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-08T09:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-08T11:04:05.427Z">
+<meta property="article:author" content="Ray">
+<meta property="article:tag" content="macOS">
+<meta property="article:tag" content="Rex">
+<meta property="article:tag" content="Tailscale">
+<meta property="article:tag" content="Headscale">
+<meta property="article:tag" content="DNSPod">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://leadscloud.github.io/20261208/rex-headscale-dnspod-https-remote-access/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://leadscloud.github.io/20261208/rex-headscale-dnspod-https-remote-access/","path":"20261208/rex-headscale-dnspod-https-remote-access/","title":"用 Headscale 和 DNSPod 连接 Rex 手机端：内置 Tailscale 与 HTTPS 配置实战"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>用 Headscale 和 DNSPod 连接 Rex 手机端：内置 Tailscale 与 HTTPS 配置实战 | leadscloud</title>
+  
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-6GCT2E7T9Y"></script>
+  <script class="next-config" data-name="google_analytics" type="application/json">{"tracking_id":"G-6GCT2E7T9Y","only_pageview":false,"measure_protocol_api_secret":null}</script>
+  <script src="/js/third-party/analytics/google-analytics.js"></script>
+
+
+
+
+
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<link rel="alternate" href="/atom.xml" title="leadscloud" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">leadscloud</p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">Google SEO|外贸营销推广</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签<span class="badge">272</span></a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类<span class="badge">11</span></a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档<span class="badge">463</span></a></li><li class="menu-item menu-item-免费chatgpt"><a href="https://freegpt.tech/?refer=blog-side" rel="section" target="_blank"><i class="fa fa-heart fa-fw"></i>免费ChatGPT</a></li><li class="menu-item menu-item-我的简历"><a href="https://leadscloud.github.io/resume/resume.pdf" rel="section"><i class="fa fa-vcard fa-fw"></i>我的简历</a></li><li class="menu-item menu-item-友情链接"><a href="/links/" rel="section"><i class="fa fa-link fa-fw"></i>友情链接</a></li><li class="menu-item menu-item-chrome扩展（域名所属人）"><a href="/serp-analyzer/" rel="section"><i class="fa fa-cloud fa-fw"></i>Chrome扩展（域名所属人）</a></li><li class="menu-item menu-item-询盘管理系统"><a href="https://github.com/leadscloud/infomaster" rel="section" target="_blank"><i class="fa fa-database fa-fw"></i>询盘管理系统</a></li><li class="menu-item menu-item-外贸留言板系统"><a href="/20180615/google-seo-inquiry-messageboard/" rel="section"><i class="fa fa-database fa-fw"></i>外贸留言板系统</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fab fa-algolia fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%8E%AF%E5%A2%83%E4%B8%8E%E7%9B%AE%E6%A0%87"><span class="nav-number">1.</span> <span class="nav-text">环境与目标</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88-Mac-%E5%B7%B2%E8%BF%9E%E6%8E%A5-Tailscale%EF%BC%8CRex-%E8%BF%98%E4%BC%9A%E5%88%9B%E5%BB%BA%E4%B8%80%E4%B8%AA%E8%8A%82%E7%82%B9"><span class="nav-number">2.</span> <span class="nav-text">为什么 Mac 已连接 Tailscale，Rex 还会创建一个节点</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%93%8D%E4%BD%9C%E5%89%8D%EF%BC%8C%E5%85%88%E5%9C%A8-Mac-%E4%B8%8A%E6%89%93%E5%BC%80-Rex-%E7%BB%88%E7%AB%AF"><span class="nav-number">3.</span> <span class="nav-text">操作前，先在 Mac 上打开 Rex 终端</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#Rex-%E6%80%8E%E4%B9%88%E5%BC%80%E5%90%AF-Tailscale%EF%BC%8C%E4%BB%A5%E5%8F%8A%E6%80%8E%E6%A0%B7%E6%8C%87%E5%AE%9A%E8%87%AA%E5%B7%B1%E7%9A%84-Headscale"><span class="nav-number">4.</span> <span class="nav-text">Rex 怎么开启 Tailscale，以及怎样指定自己的 Headscale</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%BD%BF%E7%94%A8%E5%AE%98%E6%96%B9-Tailscale-%E6%8E%A7%E5%88%B6%E6%9C%8D%E5%8A%A1"><span class="nav-number">4.1.</span> <span class="nav-text">使用官方 Tailscale 控制服务</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%BD%BF%E7%94%A8%E8%87%AA%E5%BB%BA-Headscale"><span class="nav-number">4.2.</span> <span class="nav-text">使用自建 Headscale</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%AC%AC%E4%B8%80%E6%AD%A5%EF%BC%8C%E7%A1%AE%E8%AE%A4-Headscale-%E7%9A%84%E8%8A%82%E7%82%B9%E8%AF%81%E4%B9%A6%E8%83%BD%E5%8A%9B"><span class="nav-number">5.</span> <span class="nav-text">第一步，确认 Headscale 的节点证书能力</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%BC%96%E8%AF%91-Linux-%E7%A8%8B%E5%BA%8F"><span class="nav-number">5.1.</span> <span class="nav-text">编译 Linux 程序</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%AC%AC%E4%BA%8C%E6%AD%A5%EF%BC%8C%E4%B8%BA-Rex-%E8%8A%82%E7%82%B9%E5%87%86%E5%A4%87-DNS-01-%E9%AA%8C%E8%AF%81"><span class="nav-number">6.</span> <span class="nav-text">第二步，为 Rex 节点准备 DNS-01 验证</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%9C%A8-DNSPod-%E6%B7%BB%E5%8A%A0%E9%AA%8C%E8%AF%81-CNAME"><span class="nav-number">6.1.</span> <span class="nav-text">在 DNSPod 添加验证 CNAME</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%88%9B%E5%BB%BA-Headscale-%E4%BD%BF%E7%94%A8%E7%9A%84%E5%87%AD%E6%8D%AE%E6%96%87%E4%BB%B6"><span class="nav-number">6.2.</span> <span class="nav-text">创建 Headscale 使用的凭据文件</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%AC%AC%E4%B8%89%E6%AD%A5%EF%BC%8C%E8%BF%81%E7%A7%BB-Headscale-%E9%85%8D%E7%BD%AE"><span class="nav-number">7.</span> <span class="nav-text">第三步，迁移 Headscale 配置</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%AC%AC%E5%9B%9B%E6%AD%A5%EF%BC%8C%E5%A4%87%E4%BB%BD%E5%B9%B6%E5%88%87%E6%8D%A2%E6%9C%8D%E5%8A%A1"><span class="nav-number">8.</span> <span class="nav-text">第四步，备份并切换服务</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%AC%AC%E4%BA%94%E6%AD%A5%EF%BC%8C%E5%BC%80%E5%90%AF-Rex-%E5%86%85%E7%BD%AE-Tailscale"><span class="nav-number">9.</span> <span class="nav-text">第五步，开启 Rex 内置 Tailscale</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%AC%AC%E5%85%AD%E6%AD%A5%EF%BC%8C%E6%89%8B%E6%9C%BA%E6%97%A0%E6%B3%95%E4%BD%BF%E7%94%A8-MagicDNS-%E6%97%B6%E6%B7%BB%E5%8A%A0%E6%99%AE%E9%80%9A-DNS-%E8%AE%B0%E5%BD%95"><span class="nav-number">10.</span> <span class="nav-text">第六步，手机无法使用 MagicDNS 时添加普通 DNS 记录</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%AC%AC%E4%B8%83%E6%AD%A5%EF%BC%8C%E5%9C%A8%E6%89%8B%E6%9C%BA-Rex-%E4%B8%AD%E6%B7%BB%E5%8A%A0%E6%9C%8D%E5%8A%A1%E5%99%A8"><span class="nav-number">11.</span> <span class="nav-text">第七步，在手机 Rex 中添加服务器</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98%E6%8E%92%E6%9F%A5"><span class="nav-number">12.</span> <span class="nav-text">常见问题排查</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#Mac-%E9%BB%98%E8%AE%A4%E7%BB%88%E7%AB%AF%E6%8F%90%E7%A4%BA%E6%89%BE%E4%B8%8D%E5%88%B0-rex-%E5%91%BD%E4%BB%A4"><span class="nav-number">12.1.</span> <span class="nav-text">Mac 默认终端提示找不到 rex 命令</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%BB%8D%E6%8F%90%E7%A4%BA%E6%8E%A7%E5%88%B6%E6%9C%8D%E5%8A%A1%E5%99%A8%E6%97%A0%E6%B3%95%E7%AD%BE%E5%8F%91%E8%AF%81%E4%B9%A6"><span class="nav-number">12.2.</span> <span class="nav-text">仍提示控制服务器无法签发证书</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#HTTPS-%E4%B8%80%E7%9B%B4%E5%81%9C%E7%95%99%E5%9C%A8-pending"><span class="nav-number">12.3.</span> <span class="nav-text">HTTPS 一直停留在 pending</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%9F%9F%E5%90%8D%E8%A7%A3%E6%9E%90%E5%A4%B1%E8%B4%A5"><span class="nav-number">12.4.</span> <span class="nav-text">域名解析失败</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%83%B3%E5%8D%95%E7%8B%AC%E9%AA%8C%E8%AF%81%E7%BD%91%E7%BB%9C%E5%92%8C%E8%AF%81%E4%B9%A6"><span class="nav-number">12.5.</span> <span class="nav-text">想单独验证网络和证书</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%89%8B%E6%9C%BA%E4%BB%8D%E7%84%B6%E8%BF%9E%E4%B8%8D%E4%B8%8A"><span class="nav-number">12.6.</span> <span class="nav-text">手机仍然连不上</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%87%8D%E5%90%AF-Rex-%E5%90%8E%E8%BF%9C%E7%A8%8B%E8%AE%BF%E9%97%AE%E6%B6%88%E5%A4%B1"><span class="nav-number">12.7.</span> <span class="nav-text">重启 Rex 后远程访问消失</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="nav-number">13.</span> <span class="nav-text">参考资料</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">Ray</p>
+  <div class="site-description" itemprop="description">熟悉 Google SEO，外贸营销推广，这是我的个人博客，主要分享工作中的技术。</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">463</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">11</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">272</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/leadscloud" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;leadscloud" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:love4026@gmail.com" title="E-Mail → mailto:love4026@gmail.com" rel="noopener me" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+  </div>
+  <div class="cc-license animated" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh" class="cc-opacity" rel="noopener" target="_blank"><img src="https://cdnjs.cloudflare.com/ajax/libs/creativecommons-vocabulary/2020.11.3/assets/license_badges/small/by_nc_sa.svg" alt="Creative Commons"></a>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="sidebar-inner sidebar-blogroll">
+      <div class="links-of-blogroll animated">
+        <div class="links-of-blogroll-title"><i class="fa fa-globe fa-fw"></i>
+          链接
+        </div>
+        <ul class="links-of-blogroll-list">
+            <li class="links-of-blogroll-item">
+              <a href="https://cdn.livechatinc.xyz/" title="https:&#x2F;&#x2F;cdn.livechatinc.xyz&#x2F;" rel="noopener" target="_blank">RLiveChat</a>
+            </li>
+            <li class="links-of-blogroll-item">
+              <a href="https://www.kamychina.com/" title="https:&#x2F;&#x2F;www.kamychina.com&#x2F;" rel="noopener" target="_blank">Roadheader</a>
+            </li>
+            <li class="links-of-blogroll-item">
+              <a href="https://tinycms.xyz/" title="https:&#x2F;&#x2F;tinycms.xyz&#x2F;" rel="noopener" target="_blank">TinyCMS</a>
+            </li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://leadscloud.github.io/20261208/rex-headscale-dnspod-https-remote-access/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="Ray">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="leadscloud">
+      <meta itemprop="description" content="熟悉 Google SEO，外贸营销推广，这是我的个人博客，主要分享工作中的技术。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="用 Headscale 和 DNSPod 连接 Rex 手机端：内置 Tailscale 与 HTTPS 配置实战 | leadscloud">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          用 Headscale 和 DNSPod 连接 Rex 手机端：内置 Tailscale 与 HTTPS 配置实战
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+      
+
+      <time title="创建时间：2026-12-08 17:00:00 / 修改时间：19:04:05" itemprop="dateCreated datePublished" datetime="2026-12-08T17:00:00+08:00">2026-12-08</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/Linux/" itemprop="url" rel="index"><span itemprop="name">Linux</span></a>
+        </span>
+    </span>
+
+  
+    <span id="/20261208/rex-headscale-dnspod-https-remote-access/" class="post-meta-item leancloud_visitors" data-flag-title="用 Headscale 和 DNSPod 连接 Rex 手机端：内置 Tailscale 与 HTTPS 配置实战" title="阅读次数">
+      <span class="post-meta-item-icon">
+        <i class="far fa-eye"></i>
+      </span>
+      <span class="post-meta-item-text">阅读次数：</span>
+      <span class="leancloud-visitors-count"></span>
+    </span>
+    <span class="post-meta-item" title="阅读次数" id="busuanzi_container_page_pv">
+      <span class="post-meta-item-icon">
+        <i class="far fa-eye"></i>
+      </span>
+      <span class="post-meta-item-text">阅读次数：</span>
+      <span id="busuanzi_value_page_pv"></span>
+    </span>
+  
+  <span class="post-meta-item">
+    
+    <span class="post-meta-item-icon">
+      <i class="far fa-comment"></i>
+    </span>
+    <span class="post-meta-item-text">Valine：</span>
+  
+    <a title="valine" href="/20261208/rex-headscale-dnspod-https-remote-access/#valine-comments" itemprop="discussionUrl">
+      <span class="post-comments-count valine-comment-count" data-xid="/20261208/rex-headscale-dnspod-https-remote-access/" itemprop="commentCount"></span>
+    </a>
+  </span>
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p>Mac 和 iPhone 都加入了自己部署的 Headscale，想用手机上的 Rex 连接 Mac 上的 Rex Server。打开 Rex 内置 Tailscale 后，却遇到了下面的错误。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">tailscale: disabled</span><br><span class="line">  error: The control server at https://headscale.example.com doesn&#x27;t issue HTTPS certificates, which Rex needs to serve over the tailnet. On Headscale, turn on dns.certificates with a dns.challenge.provider, then turn Tailscale on again.</span><br></pre></td></tr></table></figure>
+
+<p>这次实际完成了 Headscale 升级、DNSPod 的证书验证配置和 Rex 手机端连接。手机无法方便地启用 MagicDNS 时，通过增加一条普通 DNS 记录，也顺利完成了连接。</p>
+<span id="more"></span>
+
+<h2 id="环境与目标"><a href="#环境与目标" class="headerlink" title="环境与目标"></a>环境与目标</h2><p>实测环境为 Rex 1.0.1、Headscale v0.29.4、Linux amd64 服务器、Mac 和 iPhone。域名托管在 DNSPod，Headscale 前面已有 HTTPS 反向代理。</p>
+<p>全文使用示例域名。操作时需要替换成自己的值，节点名称也要保持一致。</p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>本文示例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Headscale 控制地址</td>
+<td><code>https://headscale.example.com</code></td>
+</tr>
+<tr>
+<td>DNSPod 托管区域</td>
+<td><code>example.com</code></td>
+</tr>
+<tr>
+<td>MagicDNS 基础域名</td>
+<td><code>tail.example.com</code></td>
+</tr>
+<tr>
+<td>Rex 内置节点名</td>
+<td><code>rex-macbook</code></td>
+</tr>
+<tr>
+<td>Rex 完整域名</td>
+<td><code>rex-macbook.tail.example.com</code></td>
+</tr>
+<tr>
+<td>Rex 节点 IP</td>
+<td><code>100.64.0.8</code>，以实际分配结果为准</td>
+</tr>
+</tbody></table>
+<p>最终在手机 Rex 中填写的连接地址为 <code>https://rex-macbook.tail.example.com</code>，HTTPS 端口为 <code>443</code>。</p>
+<h2 id="为什么-Mac-已连接-Tailscale，Rex-还会创建一个节点"><a href="#为什么-Mac-已连接-Tailscale，Rex-还会创建一个节点" class="headerlink" title="为什么 Mac 已连接 Tailscale，Rex 还会创建一个节点"></a>为什么 Mac 已连接 Tailscale，Rex 还会创建一个节点</h2><p>Rex 的内置 Tailscale 使用 tsnet，在 Rex Server 进程中运行一个独立的 Tailscale 节点。它有自己的节点身份、IP 和登录状态，所以 Headscale 的设备列表中会同时出现 Mac 的系统节点和 Rex 节点。</p>
+<p>手机继续使用系统 Tailscale 连接同一个 Headscale，就可以访问 Rex 内置节点。本文让手机和 Rex 节点注册在同一个 Headscale 用户下，符合 Rex 默认的节点所有者访问限制。</p>
+<p>Rex 通过 HTTPS 和 WebSocket 提供远程 API，因此内置模式需要为自己的节点域名获取证书。普通 Tailscale 设备之间的网络连接本身已加密，而 Rex 的应用层连接还使用 HTTPS。Headscale 控制站点的证书、Rex 节点的证书分别对应各自的域名，都需要单独配置。</p>
+<h2 id="操作前，先在-Mac-上打开-Rex-终端"><a href="#操作前，先在-Mac-上打开-Rex-终端" class="headerlink" title="操作前，先在 Mac 上打开 Rex 终端"></a>操作前，先在 Mac 上打开 Rex 终端</h2><p><strong>本文所有 <code>rex ...</code> 命令，都在 Mac 的 Rex 应用中打开本机终端执行。</strong> 本次使用的 Mac 默认 Terminal 终端中，直接执行 <code>rex</code> 会遇到命令无法找到的情况。先启动 Rex，打开本机的终端标签页，再执行下面的帮助命令确认 CLI 可用。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">rex --<span class="built_in">help</span></span><br><span class="line">rex server tailscale --<span class="built_in">help</span></span><br></pre></td></tr></table></figure>
+
+<p>普通终端能否找到 <code>rex</code>，取决于 CLI 安装情况和 shell 的 <code>PATH</code>。本文采用实测可用的 Rex 应用内终端作为操作入口。进入 Rex 后，还应确认当前终端连接的是要开放远程访问的 Mac 本机。</p>
+<p>教程涉及几个操作位置。</p>
+<table>
+<thead>
+<tr>
+<th>操作位置</th>
+<th>需要执行的操作</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mac 上的 Rex 本机终端</td>
+<td>开关 Rex 内置 Tailscale、指定 Headscale、查看状态和配对</td>
+</tr>
+<tr>
+<td>Mac 的开发环境</td>
+<td>编译 Linux 版 Headscale，再上传到服务器</td>
+</tr>
+<tr>
+<td>SSH 登录后的 Linux 服务器</td>
+<td>Headscale 版本检查、配置、备份和服务升级</td>
+</tr>
+<tr>
+<td>DNSPod 控制台</td>
+<td>添加证书验证 CNAME 和连接用的 A 记录</td>
+</tr>
+<tr>
+<td>iPhone</td>
+<td>连接 Tailscale，然后在 Rex 中添加服务器</td>
+</tr>
+</tbody></table>
+<p>在 Mac 上通过 SSH 进入服务器后，后续的 <code>sudo</code>、<code>systemctl</code> 和服务器文件编辑命令都在该 SSH 会话中执行。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ssh root@YOUR_SERVER</span><br></pre></td></tr></table></figure>
+
+<h2 id="Rex-怎么开启-Tailscale，以及怎样指定自己的-Headscale"><a href="#Rex-怎么开启-Tailscale，以及怎样指定自己的-Headscale" class="headerlink" title="Rex 怎么开启 Tailscale，以及怎样指定自己的 Headscale"></a>Rex 怎么开启 Tailscale，以及怎样指定自己的 Headscale</h2><p>Rex 内置节点的设置入口是 <code>rex server tailscale</code>。先用下面的命令查看当前连接的是哪一个 Rex Server，以及 Tailscale 的状态。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">rex server status</span><br></pre></td></tr></table></figure>
+
+<h3 id="使用官方-Tailscale-控制服务"><a href="#使用官方-Tailscale-控制服务" class="headerlink" title="使用官方 Tailscale 控制服务"></a>使用官方 Tailscale 控制服务</h3><p>采用官方 Tailscale 账号时，可以执行下面的命令开启内置节点，再根据输出的链接登录。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">rex server tailscale on --hostname rex-macbook</span><br><span class="line">rex server tailscale login</span><br><span class="line">rex server status</span><br></pre></td></tr></table></figure>
+
+<p>这里 <code>on</code> 省略 <code>--control-url</code> 时，会采用 Rex Server 启动时配置的控制地址。服务器启动时也没有自定义控制地址的情况下，使用官方 Tailscale 控制服务。本文实际部署选择了下方的自建 Headscale 配置。</p>
+<h3 id="使用自建-Headscale"><a href="#使用自建-Headscale" class="headerlink" title="使用自建 Headscale"></a>使用自建 Headscale</h3><p><strong>在 Mac 的 Rex 本机终端中，先关闭内置节点，再指定自己的控制地址开启。</strong> 即使 Mac 系统 Tailscale 已经登录自己的 Headscale，Rex 内置节点仍需配置它自己的控制地址。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">rex server tailscale off</span><br><span class="line">rex server tailscale on \</span><br><span class="line">  --control-url https://headscale.example.com \</span><br><span class="line">  --hostname rex-macbook</span><br><span class="line">rex server status</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>参数或命令</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>off</code></td>
+<td>停止当前内置节点的服务，便于下一次启动应用新控制地址</td>
+</tr>
+<tr>
+<td><code>on</code></td>
+<td>开启 Rex 内置 Tailscale 节点</td>
+</tr>
+<tr>
+<td><code>--control-url</code></td>
+<td>指定自建 Headscale 控制服务的完整 HTTPS 地址</td>
+</tr>
+<tr>
+<td><code>--hostname</code></td>
+<td>指定 Rex 节点名，后续证书和 DNS 配置围绕这个名字展开</td>
+</tr>
+<tr>
+<td><code>login</code></td>
+<td>为已开启的节点请求登录链接</td>
+</tr>
+<tr>
+<td><code>server status</code></td>
+<td>检查控制地址、登录状态、节点域名和 HTTPS 地址</td>
+</tr>
+</tbody></table>
+<p><code>on</code> 对已经开启的节点重复调用时，会沿用当前运行的节点。切换控制服务前先执行 <code>off</code>，可以让下一次 <code>on</code> 使用新地址。每个控制服务保存各自的登录状态，第一次加入相应控制服务时需要完成注册。</p>
+<p>如果状态显示 <code>needs login</code>，执行下面的命令获取登录地址，再按自己的 Headscale 注册流程操作。登录链接生成可能需要几秒，可以再次执行或查看状态。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">rex server tailscale login</span><br><span class="line">rex server status</span><br></pre></td></tr></table></figure>
+
+<p>本次排查中曾出现 <code>login.tailscale.com</code> 登录链接。打算使用自建 Headscale 时，应先核对状态中的 <code>control server</code> 是否为自己的地址，再继续注册。通过 <code>off</code>、带 <code>--control-url</code> 的 <code>on</code> 重新启动后，Rex 成功使用了自建控制服务。</p>
+<p>首次注册也支持使用 Headscale 签发的预认证密钥。将密钥保存在本机受保护文件中，并通过 <code>--auth-key-file /path/to/auth-key</code> 传入 <code>on</code> 命令。具体参数可通过 <code>rex server tailscale on --help</code> 查看。</p>
+<p>如果已经显示自己的控制地址，但出现本文开头的证书错误，接下来按第一步至第四步配置 Headscale 和 DNS，再回到第五步重新开启 Rex。</p>
+<h2 id="第一步，确认-Headscale-的节点证书能力"><a href="#第一步，确认-Headscale-的节点证书能力" class="headerlink" title="第一步，确认 Headscale 的节点证书能力"></a>第一步，确认 Headscale 的节点证书能力</h2><figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">headscale version</span><br></pre></td></tr></table></figure>
+
+<p>截至本次实测，v0.29.4 和当时检查的 v0.29.8 稳定版都缺少这里需要的节点证书功能。相关实现已合入主分支，本次使用的固定提交为 <code>01eff91aa6b9c3a8baf070782e3c8b8891ddf15d</code>。</p>
+<p><strong>本文升级到的是开发版本。</strong> 它涉及配置结构调整，启动日志还提示开发构建会跳过数据库版本检查、保留原有数据库版本标记。执行前应备份程序、配置和完整状态目录。后续正式版本发布时，应根据对应版本文档重新核对兼容性。</p>
+<p>功能实现和源码可在项目中查看。<a href="https://github.com/juanfont/headscale/pull/3554">节点证书功能 PR</a> · <a href="https://github.com/juanfont/headscale/tree/01eff91aa6b9c3a8baf070782e3c8b8891ddf15d">本次固定提交</a></p>
+<h3 id="编译-Linux-程序"><a href="#编译-Linux-程序" class="headerlink" title="编译 Linux 程序"></a>编译 Linux 程序</h3><p>本次 Linux 服务器磁盘空间有限，因此在 Mac 上交叉编译，再上传到服务器。目标服务器为 Linux amd64，对应命令如下。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">git <span class="built_in">clone</span> https://github.com/juanfont/headscale.git headscale-rex</span><br><span class="line"><span class="built_in">cd</span> headscale-rex</span><br><span class="line">git checkout 01eff91aa6b9c3a8baf070782e3c8b8891ddf15d</span><br><span class="line"></span><br><span class="line">GOTOOLCHAIN=auto CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \</span><br><span class="line">  go build -trimpath -o headscale-linux-amd64 ./cmd/headscale</span><br><span class="line"></span><br><span class="line">scp headscale-linux-amd64 root@YOUR_SERVER:/var/tmp/headscale-candidate</span><br></pre></td></tr></table></figure>
+
+<p>该提交的 <code>go.mod</code> 要求 Go 1.27.4。<code>GOTOOLCHAIN=auto</code> 可在已有 Go 支持工具链自动下载时获取对应版本，编译过程需要下载依赖。</p>
+<h2 id="第二步，为-Rex-节点准备-DNS-01-验证"><a href="#第二步，为-Rex-节点准备-DNS-01-验证" class="headerlink" title="第二步，为 Rex 节点准备 DNS-01 验证"></a>第二步，为 Rex 节点准备 DNS-01 验证</h2><p>本次固定提交的内置 DNS Provider 中没有 DNSPod，因此采用 acme-dns。Headscale 将 ACME 验证 TXT 值写入 acme-dns，DNSPod 中的 CNAME 将验证请求委派过去。</p>
+<p>在服务器上注册一个 acme-dns 账号，并将返回结果保存在受保护的目录中。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> install -d -m 700 /var/backups/headscale-rex</span><br><span class="line"><span class="built_in">sudo</span> sh -c <span class="string">&#x27;umask 077</span></span><br><span class="line"><span class="string">curl --fail --silent --show-error \</span></span><br><span class="line"><span class="string">  -X POST https://auth.acme-dns.io/register \</span></span><br><span class="line"><span class="string">  -o /var/backups/headscale-rex/acmedns-registration.json&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>返回内容包含 <code>username</code>、<code>password</code>、<code>subdomain</code> 和 <code>fulldomain</code>。账号密码用于更新验证记录，按凭据管理。本文使用公共服务 <code>auth.acme-dns.io</code>，后续证书签发和续期依赖该服务，也可以部署自己的 acme-dns 服务。</p>
+<h3 id="在-DNSPod-添加验证-CNAME"><a href="#在-DNSPod-添加验证-CNAME" class="headerlink" title="在 DNSPod 添加验证 CNAME"></a>在 DNSPod 添加验证 CNAME</h3><p>在 <code>example.com</code> 的 DNSPod 控制台中新增记录。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>填写内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>主机记录</td>
+<td><code>_acme-challenge.rex-macbook.tail</code></td>
+</tr>
+<tr>
+<td>记录类型</td>
+<td><code>CNAME</code></td>
+</tr>
+<tr>
+<td>线路</td>
+<td>默认</td>
+</tr>
+<tr>
+<td>记录值</td>
+<td>注册响应中的完整 <code>fulldomain</code></td>
+</tr>
+<tr>
+<td>TTL</td>
+<td><code>600</code></td>
+</tr>
+</tbody></table>
+<p><code>fulldomain</code> 的形式类似 <code>YOUR-REGISTRATION-ID.auth.acme-dns.io</code>。每个部署应使用自己注册得到的值。</p>
+<h3 id="创建-Headscale-使用的凭据文件"><a href="#创建-Headscale-使用的凭据文件" class="headerlink" title="创建 Headscale 使用的凭据文件"></a>创建 Headscale 使用的凭据文件</h3><p>创建 <code>/etc/headscale/acmedns-rex.json</code>，填入刚才注册得到的值。</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;rex-macbook.tail.example.com&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;username&quot;</span><span class="punctuation">:</span> <span class="string">&quot;YOUR_ACMEDNS_USERNAME&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;password&quot;</span><span class="punctuation">:</span> <span class="string">&quot;YOUR_ACMEDNS_PASSWORD&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;subdomain&quot;</span><span class="punctuation">:</span> <span class="string">&quot;YOUR_ACMEDNS_SUBDOMAIN&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;server_url&quot;</span><span class="punctuation">:</span> <span class="string">&quot;https://auth.acme-dns.io&quot;</span></span><br><span class="line">  <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+
+<p>本例 Headscale 服务以 <code>headscale</code> 用户组运行，设置对应权限。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> <span class="built_in">chown</span> root:headscale /etc/headscale/acmedns-rex.json</span><br><span class="line"><span class="built_in">sudo</span> <span class="built_in">chmod</span> 640 /etc/headscale/acmedns-rex.json</span><br></pre></td></tr></table></figure>
+
+<p>JSON 的键要与 Rex 节点最终使用的完整域名一致。新增其他 Rex 节点时，需要为相应域名准备注册映射和验证 CNAME。</p>
+<h2 id="第三步，迁移-Headscale-配置"><a href="#第三步，迁移-Headscale-配置" class="headerlink" title="第三步，迁移 Headscale 配置"></a>第三步，迁移 Headscale 配置</h2><p>先复制现有配置，编辑候选文件。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> <span class="built_in">cp</span> /etc/headscale/config.yaml /etc/headscale/config-rex-candidate.yaml</span><br></pre></td></tr></table></figure>
+
+<p>在候选配置已有的 <code>dns</code> 节点中合并下面的设置。</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">dns:</span></span><br><span class="line">  <span class="attr">magic_dns:</span> <span class="literal">true</span></span><br><span class="line">  <span class="attr">base_domain:</span> <span class="string">tail.example.com</span></span><br><span class="line">  <span class="attr">certificates:</span></span><br><span class="line">    <span class="attr">enabled:</span> <span class="literal">true</span></span><br><span class="line">    <span class="attr">zone:</span> <span class="string">example.com</span></span><br><span class="line">  <span class="attr">challenge:</span></span><br><span class="line">    <span class="attr">provider:</span></span><br><span class="line">      <span class="attr">name:</span> <span class="string">acmedns</span></span><br><span class="line">      <span class="attr">config:</span> <span class="string">file:/etc/headscale/acmedns-rex.json</span></span><br></pre></td></tr></table></figure>
+
+<p><code>zone</code> 是 DNSPod 上托管的公共 DNS 区域。本例 MagicDNS 使用它下面的 <code>tail.example.com</code>。</p>
+<p>升级到本次固定提交时，还需要检查旧配置键。</p>
+<table>
+<thead>
+<tr>
+<th>旧配置</th>
+<th>新版处理方式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>grpc_listen_addr</code></td>
+<td>移除该旧键</td>
+</tr>
+<tr>
+<td><code>grpc_allow_insecure</code></td>
+<td>移除该旧键</td>
+</tr>
+<tr>
+<td><code>database.gorm.prepare_stmt</code></td>
+<td>移除该旧键</td>
+</tr>
+<tr>
+<td><code>tls_cert_path</code>、<code>tls_key_path</code></td>
+<td>按需迁移到 <code>tls.cert_path</code>、<code>tls.key_path</code></td>
+</tr>
+<tr>
+<td>顶层 ACME 配置</td>
+<td>根据新版 <code>tls.acme</code> 结构迁移</td>
+</tr>
+</tbody></table>
+<p>本次环境由前置反向代理终止 Headscale 控制站点的 TLS，Headscale 在本机 HTTP 地址监听。这里启用的 <code>dns.certificates</code> 负责给节点提供证书能力，反向代理的证书配置继续由原有部署管理。</p>
+<p>先使用新程序校验候选配置和引用文件。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> <span class="built_in">chmod</span> 755 /var/tmp/headscale-candidate</span><br><span class="line"><span class="built_in">sudo</span> /var/tmp/headscale-candidate check all \</span><br><span class="line">  /etc/headscale/config-rex-candidate.yaml</span><br></pre></td></tr></table></figure>
+
+<p><code>check all</code> 会检查配置和相关文件路径，凭据内容还需要在实际启动和证书签发时验证。</p>
+<h2 id="第四步，备份并切换服务"><a href="#第四步，备份并切换服务" class="headerlink" title="第四步，备份并切换服务"></a>第四步，备份并切换服务</h2><p>以下命令适用于 systemd、程序路径 <code>/usr/local/bin/headscale</code> 和状态目录 <code>/var/lib/headscale</code> 的部署。服务名、路径和服务用户需要与实际环境一致。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> install -d -m 700 /var/backups/headscale-rex-upgrade</span><br><span class="line"><span class="built_in">sudo</span> <span class="built_in">cp</span> -a /usr/local/bin/headscale \</span><br><span class="line">  /var/backups/headscale-rex-upgrade/headscale-before-upgrade</span><br><span class="line"><span class="built_in">sudo</span> <span class="built_in">cp</span> -a /etc/headscale \</span><br><span class="line">  /var/backups/headscale-rex-upgrade/etc-headscale</span><br><span class="line"></span><br><span class="line"><span class="built_in">sudo</span> systemctl stop headscale</span><br><span class="line"><span class="built_in">sudo</span> <span class="built_in">cp</span> -a /var/lib/headscale \</span><br><span class="line">  /var/backups/headscale-rex-upgrade/state-before-upgrade</span><br><span class="line"></span><br><span class="line"><span class="built_in">sudo</span> install -m 755 /var/tmp/headscale-candidate /usr/local/bin/headscale</span><br><span class="line"><span class="built_in">sudo</span> install -o root -g headscale -m 640 \</span><br><span class="line">  /etc/headscale/config-rex-candidate.yaml /etc/headscale/config.yaml</span><br><span class="line"></span><br><span class="line"><span class="built_in">sudo</span> systemctl start headscale</span><br><span class="line"><span class="built_in">sudo</span> systemctl is-active headscale</span><br><span class="line"><span class="built_in">sudo</span> journalctl -u headscale -n 50 --no-pager</span><br></pre></td></tr></table></figure>
+
+<p>停服务后备份整个 SQLite 状态目录，可以一起保存数据库及相关状态文件。服务恢复后，检查原有设备的重连情况和启动日志。本次升级后，已有节点成功恢复连接。</p>
+<p>如果升级失败，先停服务，保留失败后的状态目录，再用备份恢复程序、配置和状态目录，最后启动旧服务。回滚数据库会回到备份时的状态，应将三者作为同一次备份进行恢复。</p>
+<h2 id="第五步，开启-Rex-内置-Tailscale"><a href="#第五步，开启-Rex-内置-Tailscale" class="headerlink" title="第五步，开启 Rex 内置 Tailscale"></a>第五步，开启 Rex 内置 Tailscale</h2><p>完成服务器升级和 DNS-01 配置后，回到 <strong>Mac 的 Rex 本机终端</strong> 执行以下命令。已经开启过的节点先关闭，再指定 Headscale 地址启动。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">rex server tailscale off</span><br><span class="line">rex server tailscale on \</span><br><span class="line">  --control-url https://headscale.example.com \</span><br><span class="line">  --hostname rex-macbook</span><br></pre></td></tr></table></figure>
+
+<p>首次注册根据 Rex 输出的登录地址，使用 Headscale 当前版本支持的注册流程，将 Rex 节点登记到手机所用的同一个用户下。已有注册身份时，Rex 会复用保存的登录状态。</p>
+<p>查看状态。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">rex server status</span><br></pre></td></tr></table></figure>
+
+<p>状态中如果出现 <code>endpoint: unix:///Users/.../rex/server.sock</code> 和 <code>listener: ... (unix, peer_credentials, primary)</code>，表示这次 CLI 通过本地 Unix socket 管理 Rex Server。<code>you: uid 501 over unix</code> 对应本机用户身份。继续查看下方的 <code>tailscale</code>、<code>control server</code> 和 <code>https</code> 字段，可以确认远程监听进度。</p>
+<table>
+<thead>
+<tr>
+<th>Tailscale 状态</th>
+<th>当前需要处理的事情</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>disabled</code> 且带证书错误</td>
+<td>按本文配置 Headscale 的节点证书功能</td>
+</tr>
+<tr>
+<td><code>needs login</code></td>
+<td>获取登录链接并完成注册</td>
+</tr>
+<tr>
+<td><code>starting</code></td>
+<td>等待内置节点启动，再查看状态</td>
+</tr>
+<tr>
+<td><code>running</code> 且 <code>https: pending</code></td>
+<td>等待签发节点证书，必要时检查日志</td>
+</tr>
+<tr>
+<td><code>running</code> 且有完整 HTTPS 地址</td>
+<td>可以继续配置手机连接</td>
+</tr>
+</tbody></table>
+<p>第一次签发证书需要等待，期间会显示 <code>https: pending</code>。本次等待约一分钟后，状态变为下面的内容。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">tailscale: running · rex-macbook.tail.example.com</span><br><span class="line">  control server: https://headscale.example.com</span><br><span class="line">  https: https://rex-macbook.tail.example.com</span><br></pre></td></tr></table></figure>
+
+<p><code>rex server tailscale on</code> 的启用设置持续到当前 Rex Server 进程停止。长期启动时，需要给原有服务器启动方式加入下面的参数。</p>
+<p>本次实测只通过 CLI 启用了当前运行中的 Rex Server。Mac 应用的长期启动参数配置需要结合自己的启动方式落地，重启后可先在 Rex 本机终端重新执行上面的 <code>off</code> 和带 <code>--control-url</code> 的 <code>on</code> 命令。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">--tailscale</span><br><span class="line">--tailscale-control-url https://headscale.example.com</span><br><span class="line">--tailscale-hostname rex-macbook</span><br></pre></td></tr></table></figure>
+
+<p>例如手动以前台方式运行服务器时，可以使用以下命令。实际操作应接入现有启动流程，并安排好当前会话的保存和服务重启。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">rex server run \</span><br><span class="line">  --tailscale \</span><br><span class="line">  --tailscale-control-url https://headscale.example.com \</span><br><span class="line">  --tailscale-hostname rex-macbook</span><br></pre></td></tr></table></figure>
+
+<h2 id="第六步，手机无法使用-MagicDNS-时添加普通-DNS-记录"><a href="#第六步，手机无法使用-MagicDNS-时添加普通-DNS-记录" class="headerlink" title="第六步，手机无法使用 MagicDNS 时添加普通 DNS 记录"></a>第六步，手机无法使用 MagicDNS 时添加普通 DNS 记录</h2><p>本次手机端无法方便地开启 MagicDNS，于是在 DNSPod 增加了 Rex 节点的 A 记录。先在 Headscale 中确认 Rex 内置节点实际分配的 IP，本例为 <code>100.64.0.8</code>。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>填写内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>主机记录</td>
+<td><code>rex-macbook.tail</code></td>
+</tr>
+<tr>
+<td>记录类型</td>
+<td><code>A</code></td>
+</tr>
+<tr>
+<td>线路</td>
+<td>默认</td>
+</tr>
+<tr>
+<td>记录值</td>
+<td><code>100.64.0.8</code></td>
+</tr>
+<tr>
+<td>TTL</td>
+<td><code>600</code></td>
+</tr>
+</tbody></table>
+<p>两条 DNS 记录各自承担一个环节。</p>
+<table>
+<thead>
+<tr>
+<th>完整记录名称</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>_acme-challenge.rex-macbook.tail.example.com</code></td>
+<td>CNAME 委派证书签发和续期的 DNS 验证</td>
+</tr>
+<tr>
+<td><code>rex-macbook.tail.example.com</code></td>
+<td>A 记录让普通 DNS 解析出 Rex 的 tailnet IP</td>
+</tr>
+</tbody></table>
+<p>公共 DNS 会返回 <code>100.64.0.8</code>，实际访问仍需要手机的 Tailscale 提供对应网络路径。Rex 节点重新注册后如果 IP 发生变化，需要同步更新 A 记录。某些 DNS 解析器启用重绑定防护时，可能过滤这种解析结果，需要检查实际 DNS 响应。</p>
+<p>验证公开解析。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">dig +short rex-macbook.tail.example.com @1.1.1.1</span><br></pre></td></tr></table></figure>
+
+<p>预期返回已确认的节点 IP。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">100.64.0.8</span><br></pre></td></tr></table></figure>
+
+<h2 id="第七步，在手机-Rex-中添加服务器"><a href="#第七步，在手机-Rex-中添加服务器" class="headerlink" title="第七步，在手机 Rex 中添加服务器"></a>第七步，在手机 Rex 中添加服务器</h2><p>先让手机 Tailscale 连接到自己的 Headscale，再在 Rex 中添加远程服务器。</p>
+<p>手机的 Tailscale 和 Rex 分别完成两个环节。Tailscale 使用自己的 Headscale 控制地址建立网络连接，Rex 中填写 Mac 的 Rex 节点 HTTPS 地址。手机系统 Tailscale 已连接自己的 Headscale 时，可以直接保留这条连接，再添加下面的 Rex 服务器地址。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">https://rex-macbook.tail.example.com</span><br></pre></td></tr></table></figure>
+
+<p>如果界面分开填写主机和端口，使用以下内容。</p>
+<table>
+<thead>
+<tr>
+<th>设置项</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>主机</td>
+<td><code>rex-macbook.tail.example.com</code></td>
+</tr>
+<tr>
+<td>端口</td>
+<td><code>443</code></td>
+</tr>
+<tr>
+<td>HTTPS &#x2F; TLS</td>
+<td>开启</td>
+</tr>
+</tbody></table>
+<p>也可以在 Mac 上显示配对二维码，再通过手机 Rex 扫描。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">rex server tailscale pair</span><br></pre></td></tr></table></figure>
+
+<p>二维码包含的是服务器地址，扫描后手机仍需保持 Tailscale 网络连接，并满足节点访问权限。可在 Mac 的 Rex 本机终端中获取纯文本 JSON 地址。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">rex server tailscale pair --json</span><br></pre></td></tr></table></figure>
+
+<p>本次手动填写 <code>100.64.0.8:7297</code> 时连接失败。内置模式生成的地址使用 HTTPS 443 端口，访问域名还需要匹配证书。补上 DNSPod A 记录，并改用完整的 HTTPS 域名后，手机连接成功。</p>
+<h2 id="常见问题排查"><a href="#常见问题排查" class="headerlink" title="常见问题排查"></a>常见问题排查</h2><h3 id="Mac-默认终端提示找不到-rex-命令"><a href="#Mac-默认终端提示找不到-rex-命令" class="headerlink" title="Mac 默认终端提示找不到 rex 命令"></a>Mac 默认终端提示找不到 rex 命令</h3><p>打开 Mac 的 Rex 应用，在里面新建本机终端标签页，然后执行本文的 <code>rex ...</code> 命令。本次实测采用这一入口。如果希望在其他终端调用 CLI，需要根据 Rex 的安装方式配置命令入口和 <code>PATH</code>。</p>
+<h3 id="仍提示控制服务器无法签发证书"><a href="#仍提示控制服务器无法签发证书" class="headerlink" title="仍提示控制服务器无法签发证书"></a>仍提示控制服务器无法签发证书</h3><p>确认正在运行的 Headscale 程序包含节点证书功能，且已加载启用 <code>dns.certificates</code> 的配置。检查服务日志，然后重新执行 Rex 的 <code>off</code> 和 <code>on</code> 命令。</p>
+<h3 id="HTTPS-一直停留在-pending"><a href="#HTTPS-一直停留在-pending" class="headerlink" title="HTTPS 一直停留在 pending"></a>HTTPS 一直停留在 pending</h3><p>检查验证 CNAME、acme-dns 账号映射、文件权限和 Headscale 对 acme-dns 的访问能力。映射中的完整域名要与 <code>rex server status</code> 中的实际节点域名一致，并结合 Rex 日志查看签发错误。</p>
+<h3 id="域名解析失败"><a href="#域名解析失败" class="headerlink" title="域名解析失败"></a>域名解析失败</h3><p>查询 DNSPod A 记录和实际使用的解析器。本次使用普通 DNS A 记录解决手机端的域名解析，刚添加记录时也要考虑已有的 DNS 缓存。</p>
+<h3 id="想单独验证网络和证书"><a href="#想单独验证网络和证书" class="headerlink" title="想单独验证网络和证书"></a>想单独验证网络和证书</h3><p>在已加入同一个 Headscale 网络的设备上，可以临时指定节点 IP，同时使用正确域名进行 HTTPS 验证。</p>
+<figure class="highlight sh"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">curl -I --connect-timeout 8 \</span><br><span class="line">  --resolve rex-macbook.tail.example.com:443:100.64.0.8 \</span><br><span class="line">  https://rex-macbook.tail.example.com</span><br></pre></td></tr></table></figure>
+
+<p>本次该请求通过证书校验，并返回根路径的 <code>HTTP/1.1 404 Not Found</code>。这表明 HTTPS 请求已到达服务，Rex 的实际连接还需通过客户端验证。</p>
+<h3 id="手机仍然连不上"><a href="#手机仍然连不上" class="headerlink" title="手机仍然连不上"></a>手机仍然连不上</h3><p>依次核对手机 Tailscale 的连接状态、域名解析结果、Rex 节点是否在线，以及 Headscale ACL 是否允许手机访问 Rex 节点的 TCP 443。本文采用同一个 Headscale 用户连接，Rex 使用默认所有者访问限制。</p>
+<h3 id="重启-Rex-后远程访问消失"><a href="#重启-Rex-后远程访问消失" class="headerlink" title="重启 Rex 后远程访问消失"></a>重启 Rex 后远程访问消失</h3><p>在 Mac 的 Rex 本机终端中运行 <code>rex server status</code>。如果内置 Tailscale 处于关闭状态，重新用自己的 <code>--control-url</code> 开启，并检查原有启动方式是否已配置 <code>--tailscale</code> 和对应控制地址。保存的节点身份可以供后续启动复用，启用状态则由当前进程及其启动参数决定。</p>
+<h2 id="参考资料"><a href="#参考资料" class="headerlink" title="参考资料"></a>参考资料</h2><ul>
+<li><a href="https://www.superlogical.com/rex/docs/linux/remote-access">Rex 远程访问文档</a></li>
+<li><a href="https://github.com/juanfont/headscale/pull/3554">Headscale 节点证书功能 PR</a></li>
+<li><a href="https://github.com/juanfont/headscale/tree/01eff91aa6b9c3a8baf070782e3c8b8891ddf15d">本文使用的 Headscale 源码版本</a></li>
+<li><a href="https://github.com/joohoi/acme-dns">acme-dns 项目</a></li>
+</ul>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          
+
+<div class="post-copyright">
+<ul>
+  <li class="post-copyright-author">
+      <strong>本文作者： </strong>Ray
+  </li>
+  <li class="post-copyright-link">
+      <strong>本文链接：</strong>
+      <a href="https://leadscloud.github.io/20261208/rex-headscale-dnspod-https-remote-access/" title="用 Headscale 和 DNSPod 连接 Rex 手机端：内置 Tailscale 与 HTTPS 配置实战">https://leadscloud.github.io/20261208/rex-headscale-dnspod-https-remote-access/</a>
+  </li>
+  <li class="post-copyright-license">
+      <strong>版权声明： </strong>本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh" rel="noopener" target="_blank"><i class="fab fa-fw fa-creative-commons"></i>BY-NC-SA</a> 许可协议。转载请注明出处！
+  </li>
+</ul>
+</div>
+
+          <div class="post-tags">
+              <a href="/tags/macOS/" rel="tag"># macOS</a>
+              <a href="/tags/Rex/" rel="tag"># Rex</a>
+              <a href="/tags/Tailscale/" rel="tag"># Tailscale</a>
+              <a href="/tags/Headscale/" rel="tag"># Headscale</a>
+              <a href="/tags/DNSPod/" rel="tag"># DNSPod</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/20260827/sunyuchen-jingtian-2026/" rel="prev" title="孙宇晨、景甜这场风波，到底发生了什么？">
+                  <i class="fa fa-angle-left"></i> 孙宇晨、景甜这场风波，到底发生了什么？
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments" id="valine-comments"></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">Ray</span>
+  </div>
+<div class="busuanzi-count">
+    <span class="post-meta-item" id="busuanzi_container_site_uv">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+  <a href="https://github.com/leadscloud" class="github-corner" title="在 GitHub 上关注我" aria-label="在 GitHub 上关注我" rel="noopener" target="_blank"><svg width="80" height="80" viewBox="0 0 250 250" aria-hidden="true"><path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path><path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2" fill="currentColor" style="transform-origin: 130px 106px;" class="octo-arm"></path><path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z" fill="currentColor" class="octo-body"></path></svg></a>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous"></script>
+<script src="/js/comments.js"></script><script src="/js/utils.js"></script><script src="/js/motion.js"></script><script src="/js/sidebar.js"></script><script src="/js/next-boot.js"></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/algoliasearch/4.24.0/algoliasearch-lite.umd.js" integrity="sha256-b2n6oSgG4C1stMT/yc/ChGszs9EY/Mhs6oltEjQbFCQ=" crossorigin="anonymous"></script><script src="/js/third-party/search/algolia-search.js"></script>
+
+
+
+
+
+
+
+  
+  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+
+  <script class="next-config" data-name="leancloud_visitors" type="application/json">{"enable":true,"app_id":"ePPAQV9hFzcbhOaQvvtyjTnw-gzGzoHsz","app_key":"GLniGVXsSMGBjTmaiI4wleaF","server_url":"https://leancloud.tinycms.xyz","security":false}</script>
+  <script src="/js/third-party/statistics/lean-analytics.js"></script>
+
+
+
+
+<script class="next-config" data-name="valine" type="application/json">{"enable":true,"appId":"ePPAQV9hFzcbhOaQvvtyjTnw-gzGzoHsz","appKey":"GLniGVXsSMGBjTmaiI4wleaF","serverURLs":"https://leancloud.tinycms.xyz","placeholder":"Just go go","avatar":"mm","meta":["nick","mail","link"],"pageSize":10,"lang":"zh-cn","visitor":false,"comment_count":true,"recordIP":true,"enableQQ":true,"requiredFields":[],"el":"#valine-comments","path":"/20261208/rex-headscale-dnspod-https-remote-access/"}</script>
+<script>
+document.addEventListener('page:loaded', () => {
+  NexT.utils.loadComments(CONFIG.valine.el)
+    .then(() => NexT.utils.getScript(
+      'https://fastly.jsdelivr.net/npm/valine@1.4.14/dist/Valine.min.js',
+      { condition: window.Valine }
+    ))
+    .then(() => {
+      new Valine(CONFIG.valine);
+    });
+});
+</script>
+
+</body>
+</html>
