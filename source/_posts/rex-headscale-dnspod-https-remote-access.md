@@ -48,6 +48,89 @@ Rex 的内置 Tailscale 使用 tsnet，在 Rex Server 进程中运行一个独�
 
 Rex 通过 HTTPS 和 WebSocket 提供远程 API，因此内置模式需要为自己的节点域名获取证书。普通 Tailscale 设备之间的网络连接本身已加密，而 Rex 的应用层连接还使用 HTTPS。Headscale 控制站点的证书、Rex 节点的证书分别对应各自的域名，都需要单独配置。
 
+## 操作前，先在 Mac 上打开 Rex 终端
+
+**本文所有 `rex ...` 命令，都在 Mac 的 Rex 应用中打开本机终端执行。** 本次使用的 Mac 默认 Terminal 终端中，直接执行 `rex` 会遇到命令无法找到的情况。先启动 Rex，打开本机的终端标签页，再执行下面的帮助命令确认 CLI 可用。
+
+```sh
+rex --help
+rex server tailscale --help
+```
+
+普通终端能否找到 `rex`，取决于 CLI 安装情况和 shell 的 `PATH`。本文采用实测可用的 Rex 应用内终端作为操作入口。进入 Rex 后，还应确认当前终端连接的是要开放远程访问的 Mac 本机。
+
+教程涉及几个操作位置。
+
+| 操作位置 | 需要执行的操作 |
+| --- | --- |
+| Mac 上的 Rex 本机终端 | 开关 Rex 内置 Tailscale、指定 Headscale、查看状态和配对 |
+| Mac 的开发环境 | 编译 Linux 版 Headscale，再上传到服务器 |
+| SSH 登录后的 Linux 服务器 | Headscale 版本检查、配置、备份和服务升级 |
+| DNSPod 控制台 | 添加证书验证 CNAME 和连接用的 A 记录 |
+| iPhone | 连接 Tailscale，然后在 Rex 中添加服务器 |
+
+在 Mac 上通过 SSH 进入服务器后，后续的 `sudo`、`systemctl` 和服务器文件编辑命令都在该 SSH 会话中执行。
+
+```sh
+ssh root@YOUR_SERVER
+```
+
+## Rex 怎么开启 Tailscale，以及怎样指定自己的 Headscale
+
+Rex 内置节点的设置入口是 `rex server tailscale`。先用下面的命令查看当前连接的是哪一个 Rex Server，以及 Tailscale 的状态。
+
+```sh
+rex server status
+```
+
+### 使用官方 Tailscale 控制服务
+
+采用官方 Tailscale 账号时，可以执行下面的命令开启内置节点，再根据输出的链接登录。
+
+```sh
+rex server tailscale on --hostname rex-macbook
+rex server tailscale login
+rex server status
+```
+
+这里 `on` 省略 `--control-url` 时，会采用 Rex Server 启动时配置的控制地址。服务器启动时也没有自定义控制地址的情况下，使用官方 Tailscale 控制服务。本文实际部署选择了下方的自建 Headscale 配置。
+
+### 使用自建 Headscale
+
+**在 Mac 的 Rex 本机终端中，先关闭内置节点，再指定自己的控制地址开启。** 即使 Mac 系统 Tailscale 已经登录自己的 Headscale，Rex 内置节点仍需配置它自己的控制地址。
+
+```sh
+rex server tailscale off
+rex server tailscale on \
+  --control-url https://headscale.example.com \
+  --hostname rex-macbook
+rex server status
+```
+
+| 参数或命令 | 含义 |
+| --- | --- |
+| `off` | 停止当前内置节点的服务，便于下一次启动应用新控制地址 |
+| `on` | 开启 Rex 内置 Tailscale 节点 |
+| `--control-url` | 指定自建 Headscale 控制服务的完整 HTTPS 地址 |
+| `--hostname` | 指定 Rex 节点名，后续证书和 DNS 配置围绕这个名字展开 |
+| `login` | 为已开启的节点请求登录链接 |
+| `server status` | 检查控制地址、登录状态、节点域名和 HTTPS 地址 |
+
+`on` 对已经开启的节点重复调用时，会沿用当前运行的节点。切换控制服务前先执行 `off`，可以让下一次 `on` 使用新地址。每个控制服务保存各自的登录状态，第一次加入相应控制服务时需要完成注册。
+
+如果状态显示 `needs login`，执行下面的命令获取登录地址，再按自己的 Headscale 注册流程操作。登录链接生成可能需要几秒，可以再次执行或查看状态。
+
+```sh
+rex server tailscale login
+rex server status
+```
+
+本次排查中曾出现 `login.tailscale.com` 登录链接。打算使用自建 Headscale 时，应先核对状态中的 `control server` 是否为自己的地址，再继续注册。通过 `off`、带 `--control-url` 的 `on` 重新启动后，Rex 成功使用了自建控制服务。
+
+首次注册也支持使用 Headscale 签发的预认证密钥。将密钥保存在本机受保护文件中，并通过 `--auth-key-file /path/to/auth-key` 传入 `on` 命令。具体参数可通过 `rex server tailscale on --help` 查看。
+
+如果已经显示自己的控制地址，但出现本文开头的证书错误，接下来按第一步至第四步配置 Headscale 和 DNS，再回到第五步重新开启 Rex。
+
 ## 第一步，确认 Headscale 的节点证书能力
 
 ```sh
@@ -208,7 +291,7 @@ sudo journalctl -u headscale -n 50 --no-pager
 
 ## 第五步，开启 Rex 内置 Tailscale
 
-在 Mac 上执行以下命令。已经开启过的节点先关闭，再指定 Headscale 地址启动。
+完成服务器升级和 DNS-01 配置后，回到 **Mac 的 Rex 本机终端** 执行以下命令。已经开启过的节点先关闭，再指定 Headscale 地址启动。
 
 ```sh
 rex server tailscale off
@@ -225,6 +308,16 @@ rex server tailscale on \
 rex server status
 ```
 
+状态中如果出现 `endpoint: unix:///Users/.../rex/server.sock` 和 `listener: ... (unix, peer_credentials, primary)`，表示这次 CLI 通过本地 Unix socket 管理 Rex Server。`you: uid 501 over unix` 对应本机用户身份。继续查看下方的 `tailscale`、`control server` 和 `https` 字段，可以确认远程监听进度。
+
+| Tailscale 状态 | 当前需要处理的事情 |
+| --- | --- |
+| `disabled` 且带证书错误 | 按本文配置 Headscale 的节点证书功能 |
+| `needs login` | 获取登录链接并完成注册 |
+| `starting` | 等待内置节点启动，再查看状态 |
+| `running` 且 `https: pending` | 等待签发节点证书，必要时检查日志 |
+| `running` 且有完整 HTTPS 地址 | 可以继续配置手机连接 |
+
 第一次签发证书需要等待，期间会显示 `https: pending`。本次等待约一分钟后，状态变为下面的内容。
 
 ```text
@@ -234,6 +327,8 @@ tailscale: running · rex-macbook.tail.example.com
 ```
 
 `rex server tailscale on` 的启用设置持续到当前 Rex Server 进程停止。长期启动时，需要给原有服务器启动方式加入下面的参数。
+
+本次实测只通过 CLI 启用了当前运行中的 Rex Server。Mac 应用的长期启动参数配置需要结合自己的启动方式落地，重启后可先在 Rex 本机终端重新执行上面的 `off` 和带 `--control-url` 的 `on` 命令。
 
 ```text
 --tailscale
@@ -287,6 +382,8 @@ dig +short rex-macbook.tail.example.com @1.1.1.1
 
 先让手机 Tailscale 连接到自己的 Headscale，再在 Rex 中添加远程服务器。
 
+手机的 Tailscale 和 Rex 分别完成两个环节。Tailscale 使用自己的 Headscale 控制地址建立网络连接，Rex 中填写 Mac 的 Rex 节点 HTTPS 地址。手机系统 Tailscale 已连接自己的 Headscale 时，可以直接保留这条连接，再添加下面的 Rex 服务器地址。
+
 ```text
 https://rex-macbook.tail.example.com
 ```
@@ -305,9 +402,19 @@ https://rex-macbook.tail.example.com
 rex server tailscale pair
 ```
 
+二维码包含的是服务器地址，扫描后手机仍需保持 Tailscale 网络连接，并满足节点访问权限。可在 Mac 的 Rex 本机终端中获取纯文本 JSON 地址。
+
+```sh
+rex server tailscale pair --json
+```
+
 本次手动填写 `100.64.0.8:7297` 时连接失败。内置模式生成的地址使用 HTTPS 443 端口，访问域名还需要匹配证书。补上 DNSPod A 记录，并改用完整的 HTTPS 域名后，手机连接成功。
 
 ## 常见问题排查
+
+### Mac 默认终端提示找不到 rex 命令
+
+打开 Mac 的 Rex 应用，在里面新建本机终端标签页，然后执行本文的 `rex ...` 命令。本次实测采用这一入口。如果希望在其他终端调用 CLI，需要根据 Rex 的安装方式配置命令入口和 `PATH`。
 
 ### 仍提示控制服务器无法签发证书
 
@@ -336,6 +443,10 @@ curl -I --connect-timeout 8 \
 ### 手机仍然连不上
 
 依次核对手机 Tailscale 的连接状态、域名解析结果、Rex 节点是否在线，以及 Headscale ACL 是否允许手机访问 Rex 节点的 TCP 443。本文采用同一个 Headscale 用户连接，Rex 使用默认所有者访问限制。
+
+### 重启 Rex 后远程访问消失
+
+在 Mac 的 Rex 本机终端中运行 `rex server status`。如果内置 Tailscale 处于关闭状态，重新用自己的 `--control-url` 开启，并检查原有启动方式是否已配置 `--tailscale` 和对应控制地址。保存的节点身份可以供后续启动复用，启用状态则由当前进程及其启动参数决定。
 
 ## 参考资料
 
